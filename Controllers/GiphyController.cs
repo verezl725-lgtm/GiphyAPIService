@@ -19,6 +19,7 @@ namespace GiphyAPIService.Controllers
         }
 
         [Route("TrendingGifs")]
+        [HttpGet]
         public async Task<IActionResult> GetTrendingGifs()
         {
             try
@@ -34,6 +35,7 @@ namespace GiphyAPIService.Controllers
         }
         
         [Route("SearchAndFetch")]
+        [HttpGet]
         public async Task<IActionResult> GetGiphies([FromQuery(Name = "term")] string term)
         {
             try
