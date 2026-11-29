@@ -26,13 +26,28 @@ namespace GiphyAPIService.Logic
         {
             string currentDate = DateTime.UtcNow.Date.ToString();
             string key = $"trendingGifs_{currentDate}_{request.Offset}_{request.Limit}_{request.Rating}_{request.Bundle}";
-            return _cache.GetOrAdd(key, k => new Lazy<Task<IReadOnlyList<string>>>(() => _apiClient.GetTrendingGifsUrls(request,ct))).Value;
+
+            return GetOrLoad(key, () => _apiClient.GetTrendingGifsUrls(request, CancellationToken.None), ct);    
         }
 
         public Task<IReadOnlyList<string>> SearchAndFetch(SearchRequest request, CancellationToken ct = default)
         {
             string key = $"search_{request.Offset}_{request.Limit}_{request.Rating}_{request.Bundle}_{request.Language}_{request.Query}";
-            return _cache.GetOrAdd(key, k => new Lazy<Task<IReadOnlyList<string>>>(() => _apiClient.SearchAndFetchUrls(request,ct))).Value;
-        }     
+            return GetOrLoad(key, () => _apiClient.SearchAndFetchUrls(request, CancellationToken.None), ct);
+        }
+
+        private async Task<IReadOnlyList<string>> GetOrLoad(string key, Func<Task<IReadOnlyList<string>>> load, CancellationToken ct)
+        {
+            var lazy = _cache.GetOrAdd(key, _ => new Lazy<Task<IReadOnlyList<string>>>(load));
+            try
+            {
+                return await lazy.Value.WaitAsync(ct);
+            }
+            catch when (!ct.IsCancellationRequested)
+            {
+                _cache.TryRemove(new KeyValuePair<string, Lazy<Task<IReadOnlyList<string>>>>(key, lazy));
+                throw;
+            }
+        }
     }
 }
