@@ -39,7 +39,7 @@ namespace GiphyAPIService.GiphyAPI
 
         public async Task<GiphyResponse> SearchAndFetch(SearchRequest request, CancellationToken ct = default)
         {
-            string parameters = $"limit={request.Limit}&offset={request.Offset}&rating={request.Rating}&bundle={request.Bundle}&lang={request.Language}&q={request.Query}";
+            string parameters = $"limit={request.Limit}&offset={request.Offset}&rating={request.Rating}&bundle={request.Bundle}&lang={request.Language}&q={Uri.EscapeDataString(request.Query)}";
             using var response = await _http.GetAsync($"v1/gifs/search?{parameters}", ct);
             if (response.StatusCode == HttpStatusCode.NotFound)
             {
